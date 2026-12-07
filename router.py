@@ -5,7 +5,9 @@ from collections import defaultdict
 import httpx
 import db
 import formatters
-from senders import slack, telegram, discord
+from senders.discord import DiscordSender
+from senders.slack import SlackSender
+from senders.telegram import TelegramSender
 
 logger = logging.getLogger(__name__)
 
@@ -22,30 +24,21 @@ def set_client(client: httpx.AsyncClient):
 
 
 _SENDERS = {
-    "slack": slack.send,
-    "telegram": telegram.send,
-    "discord": discord.send,
-}
-
-_TYPE_LIMITS = {
-    "discord": 2000,
-    "telegram": 4096,
-    "slack": 40000,
+    "slack": SlackSender(),
+    "telegram": TelegramSender(),
+    "discord": DiscordSender(),
 }
 
 
 async def _dispatch(dest: dict, message: str):
-    if dest["type"] == "discord":
-        message = formatters.to_discord_markdown(message)
-    max_chars = _TYPE_LIMITS.get(dest["type"])
-    messages = formatters.split_message(message, max_chars) if max_chars else [message]
     sender = _SENDERS.get(dest["type"])
     if sender is None:
         logger.error("[%s] 알 수 없는 destination 타입: %s", dest["id"], dest["type"])
         return
+    messages = sender.prepare(message)
     try:
         for chunk in messages:
-            await sender(dest["config"], chunk, _http_client)
+            await sender.send(dest["config"], chunk, _http_client)
         logger.info("[%s] 발송 성공 (%d 청크)", dest["id"], len(messages))
     except Exception as e:
         logger.error("[%s] 발송 실패: %s", dest["id"], e)
