@@ -44,6 +44,7 @@
 
 - `format_items`: `[{crawler_id}] 새 글 {n}개` 헤더 + 아이템별 `제목` 다음 줄에 `url`(요약 있으면 제목 아래 요약 본문)
 - `format_error`: `[{crawler_id}] 크롤러 오류 ({fail_count}회 연속)` + 에러 메시지
+- `to_discord_markdown`: Discord destination에만 적용(`router._dispatch`, 분할 전). 줄 시작 `N. 제목`은 `**N. 제목**`, `- `/`* ` 불릿은 `• `로 바꿔 Discord가 목록으로 합쳐 번호를 이어 붙이는 것을 막는다
 - `split_message`: 플랫폼별 글자 수 한도를 넘으면 줄바꿈 경계에서 잘라 여러 메시지로 분할 발송(문장 중간 절단 방지)
 
 글자 수 한도는 `router.py`의 `_TYPE_LIMITS` 딕셔너리에 타입별로 하드코딩되어 있다(`discord: 2000`, `telegram: 4096`, `slack: 40000`). destination별로 `config.max_chars`를 따로 두는 방식은 아직 구현되지 않았다 — 현재는 타입 단위로만 제한된다.
@@ -52,7 +53,7 @@
 
 | type | 방식 |
 |---|---|
-| `discord` | webhook POST `{"content": message}` |
+| `discord` | webhook POST `{"content": message, "flags": 4}` (`flags: 4` = 링크 미리보기/임베드 억제) |
 | `slack` | webhook POST `{"text": message}` |
 | `telegram` | Bot API `sendMessage` (`config.bot_token`, `config.chat_id`) |
 

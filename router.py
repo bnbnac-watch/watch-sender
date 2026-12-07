@@ -35,6 +35,8 @@ _TYPE_LIMITS = {
 
 
 async def _dispatch(dest: dict, message: str):
+    if dest["type"] == "discord":
+        message = formatters.to_discord_markdown(message)
     max_chars = _TYPE_LIMITS.get(dest["type"])
     messages = formatters.split_message(message, max_chars) if max_chars else [message]
     sender = _SENDERS.get(dest["type"])

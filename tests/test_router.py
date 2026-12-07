@@ -72,3 +72,18 @@ async def test_route_recovered_sends_nothing_when_alert_destination_unset(dispat
     await router.route_recovered(4, 3)
 
     assert dispatched == []
+
+
+async def test_dispatch_converts_markdown_only_for_discord(monkeypatch):
+    sent = []
+
+    async def fake_sender(config, message, client):
+        sent.append(message)
+    monkeypatch.setitem(router._SENDERS, "discord", fake_sender)
+    monkeypatch.setitem(router._SENDERS, "slack", fake_sender)
+
+    text = "1. 챕터\n- 내용"
+    await router._dispatch({"id": 1, "type": "discord", "config": {}}, text)
+    await router._dispatch({"id": 2, "type": "slack", "config": {}}, text)
+
+    assert sent == ["**1. 챕터**\n• 내용", text]
