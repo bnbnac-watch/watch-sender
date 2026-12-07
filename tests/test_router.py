@@ -1,8 +1,8 @@
 import pytest
 
-import formatters
 import router
 from senders.base import Sender
+from senders.discord import DiscordSender
 
 
 @pytest.fixture
@@ -83,11 +83,11 @@ async def test_dispatch_converts_markdown_only_for_discord(monkeypatch):
         async def send(self, config, message, client):
             sent.append(message)
 
-    class FormattingSender(RecordingSender):
-        def format_message(self, message):
-            return formatters.to_discord_markdown(message)
+    class RecordingDiscordSender(DiscordSender):
+        async def send(self, config, message, client):
+            sent.append(message)
 
-    monkeypatch.setitem(router._SENDERS, "discord", FormattingSender())
+    monkeypatch.setitem(router._SENDERS, "discord", RecordingDiscordSender())
     monkeypatch.setitem(router._SENDERS, "slack", RecordingSender())
 
     text = "1. 챕터\n- 내용"
