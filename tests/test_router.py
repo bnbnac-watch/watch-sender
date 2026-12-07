@@ -1,6 +1,8 @@
 import pytest
 
 import router
+from senders.base import Sender
+from senders.discord import DiscordSender
 
 
 @pytest.fixture
@@ -72,3 +74,30 @@ async def test_route_recovered_sends_nothing_when_alert_destination_unset(dispat
     await router.route_recovered(4, 3)
 
     assert dispatched == []
+
+
+async def test_dispatch_converts_markdown_only_for_discord(monkeypatch):
+    sent = []
+
+    class RecordingSender(Sender):
+        async def send(self, config, message, client):
+            sent.append(message)
+
+    class RecordingDiscordSender(DiscordSender):
+        async def send(self, config, message, client):
+            sent.append(message)
+
+    monkeypatch.setitem(router._SENDERS, "discord", RecordingDiscordSender())
+    monkeypatch.setitem(router._SENDERS, "slack", RecordingSender())
+
+    text = "1. 챕터\n- 내용"
+    await router._dispatch({"id": 1, "type": "discord", "config": {}}, text)
+    await router._dispatch({"id": 2, "type": "slack", "config": {}}, text)
+
+    assert sent == ["**1. 챕터**\n• 내용", text]
+
+
+async def test_dispatch_skips_unknown_destination_type(caplog):
+    await router._dispatch({"id": 3, "type": "unknown", "config": {}}, "x")
+
+    assert "알 수 없는 destination 타입" in caplog.text
